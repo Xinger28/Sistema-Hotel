@@ -1,0 +1,7 @@
+{
+    "name": "sistema-hotel/app",
+    "description": "Sistema de gestión para Sistema Hotel",
+    "require": {
+        "tecnickcom/tcpdf": "^6.6"
+    }
+}

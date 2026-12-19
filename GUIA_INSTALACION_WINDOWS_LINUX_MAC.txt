@@ -1,0 +1,261 @@
+================================================================================
+  GUIA DE INSTALACION Y DESPLIEGUE - SISTEMA HOTEL (VERSION PORTABLE SQLITE)
+================================================================================
+
+Contenido de esta carpeta (USB):
+  - Sistema\                     -> Sistema completo (PHP 8.2 + SQLite + TCPDF)
+  - VC_redist.x64.exe            -> Requisito de Microsoft para Windows 64 bits
+  - tailscale-setup-1.106.4.exe  -> Opcional: acceso remoto seguro sin abrir puertos
+
+Credenciales iniciales del sistema:
+  - Administrador : usuario "admin"     | clave "Admin123#"
+  - Recepcionista : usuario "recepcion" | clave "Recepcion123#"
+  - Limpieza      : usuario "limpieza"  | clave "Limpieza123#"
+  (Cambiar las claves desde Finanzas -> Usuarios en la primera instalacion.)
+
+Base de datos unica (respaldo):
+  - Todo el historial vive en un solo archivo:
+      Sistema/database/sistema_hotel.sqlite
+  - Para hacer respaldo en el cliente, basta copiar ese archivo.
+
+
+================================================================================
+1. INSTALACION EN WINDOWS (10 / 11 - 64 bits)
+================================================================================
+No requiere XAMPP, Apache ni MySQL: ya incluye PHP 8.2.12 portable en \php\.
+
+Paso 1 - Copiar la carpeta desde la USB:
+  Copia la carpeta "Sistema" a una ruta fija en el disco de la PC del
+  cliente, por ejemplo:
+      C:\SistemaHotel\Sistema
+
+Paso 2 - Instalar Microsoft Visual C++ Redistributable:
+  Ejecuta "VC_redist.x64.exe" (incluido en la USB).
+  - Si aparece "Ya esta instalado" o "Reparar", puedes cerrarlo.
+  - Es obligatorio para que php.exe arranque sin errores de DLL.
+
+Paso 3 - Primer arranque:
+  Entra a C:\SistemaHotel\Sistema\ y haz doble clic en:
+      INICIAR_SQLITE_APP.bat
+  Esto hara lo siguiente automaticamente:
+    1) Crea la carpeta tmp\ para sesiones si no existe.
+    2) Inicia php.exe en segundo plano en el puerto 8080 usando php\php.ini.
+    3) Abre Microsoft Edge (o Chrome) en modo aplicacion en:
+         http://localhost:8080/login.php
+
+Paso 4 - Crear acceso directo en el Escritorio:
+  1) Clic derecho en "INICIAR_SQLITE_APP.bat" -> Enviar a -> Escritorio
+     (crear acceso directo).
+  2) En el Escritorio, renombralo a "Sistema Hotel".
+  3) Clic derecho -> Propiedades -> Ejecutar: "Minimizada" (opcional, para que
+     no parpadee la ventana negra).
+
+Paso 5 - Detener el sistema:
+  Para apagar el servidor manualmente, ejecuta:
+      DETENER_SQLITE_APP.bat
+
+Solucion de problemas en Windows:
+  - Error "Falta VCRUNTIME140.dll" -> Falto ejecutar VC_redist.x64.exe (Paso 2).
+  - Puerto 8080 ocupado -> Cierra el programa que use el 8080 o cambia "8080"
+    por otro puerto (ej. 8090) en INICIAR_SQLITE_APP.bat.
+  - No conecta desde otra PC de la red -> Permitir "php.exe" en el Firewall de
+    Windows (red privada) y acceder desde otro equipo a:
+      http://<IP-DEL-SERVIDOR>:8080/login.php
+
+
+================================================================================
+2. INSTALACION EN LINUX (KALI LINUX / UBUNTU / DEBIAN)
+================================================================================
+El binario php\php.exe de la USB es para Windows. En Linux se usa el PHP nativo
+del sistema (es muy ligero y se instala en 1 minuto).
+
+Paso 1 - Copiar la carpeta desde la USB:
+  Copia "Sistema" a, por ejemplo:
+      ~/SistemaHotel
+  (o /opt/SistemaHotel si lo usaran varios usuarios del equipo).
+
+Paso 2 - Instalar PHP 8.2+ y extensiones necesarias:
+  Abre una terminal y ejecuta:
+      sudo apt update
+      sudo apt install -y php-cli php-sqlite3 php-mbstring php-curl php-gd php-xml
+
+  Verificar que pdo_sqlite quedo activo:
+      php -m | grep -i sqlite
+  (Debe mostrar "PDO", "pdo_sqlite" y "sqlite3".)
+
+Paso 3 - Dar permisos de escritura a base de datos, sesiones e imagenes:
+  Dentro de la carpeta del proyecto:
+      cd ~/SistemaHotel
+      mkdir -p tmp assets/img/Mantenimiento
+      chmod -R 775 database tmp assets/img/Mantenimiento
+
+Paso 4 - Arrancar el sistema:
+  Ejecuta dentro de ~/SistemaHotel:
+      php -S 0.0.0.0:8080 -d session.save_path=tmp router.php
+
+  Abre el navegador en:
+      http://localhost:8080/login.php
+
+Paso 5 - Crear script de arranque rapido en Linux (opcional):
+  Crea un archivo iniciar_hotel.sh dentro de ~/SistemaHotel:
+      #!/bin/bash
+      cd "$(dirname "$0")"
+      mkdir -p tmp
+      nohup php -S 0.0.0.0:8080 -d session.save_path=tmp router.php > tmp/server.log 2>&1 &
+      sleep 1
+      xdg-open http://localhost:8080/login.php
+
+  Dale permiso de ejecucion:
+      chmod +x iniciar_hotel.sh
+
+  Para detenerlo en Linux:
+      pkill -f "php -S 0.0.0.0:8080"
+
+
+================================================================================
+3. INSTALACION EN APPLE (macOS) Y ACCESO DESDE iOS (iPhone / iPad)
+================================================================================
+
+--- A) Si el servidor se instala en una Mac (macOS: MacBook / iMac / Mac Mini) ---
+
+Paso 1 - Copiar la carpeta desde la USB:
+  Copia "SistemaHotel" a:
+      ~/Aplicaciones/SistemaHotel   (o ~/SistemaHotel)
+
+Paso 2 - Instalar PHP con Homebrew:
+  Si la Mac no tiene Homebrew, instalalo desde Terminal:
+      /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+
+  Luego instala PHP (ya incluye pdo_sqlite, mbstring, curl, gd, openssl):
+      brew install php
+
+  Verifica:
+      php -v
+      php -m | grep -i sqlite
+
+Paso 3 - Permisos y arranque:
+  En Terminal:
+      cd ~/SistemaHotel
+      mkdir -p tmp assets/img/Mantenimiento
+      chmod -R 775 database tmp assets/img/Mantenimiento
+      php -S 0.0.0.0:8080 -d session.save_path=tmp router.php
+
+  Abre Safari o Chrome en:
+      http://localhost:8080/login.php
+
+Paso 4 - Script de doble clic en macOS (iniciar_hotel.command):
+  Crea un archivo "iniciar_hotel.command" dentro de ~/SistemaHotel:
+      #!/bin/bash
+      cd "$(dirname "$0")"
+      mkdir -p tmp
+      nohup php -S 0.0.0.0:8080 -d session.save_path=tmp router.php > tmp/server.log 2>&1 &
+      sleep 1
+      open http://localhost:8080/login.php
+
+  Dale permisos en Terminal:
+      chmod +x iniciar_hotel.command
+
+
+--- B) Si el cliente usa iOS (iPhone o iPad) ---
+  En iOS no se instala PHP ni SQLite como servidor local; el sistema corre en
+  la PC/Mac principal (recepcion) y el iPhone/iPad entra como terminal:
+    1) En la misma red Wi-Fi del hotel:
+         Abre Safari y entra a http://<IP-DE-LA-PC-SERVIDOR>:8080/login.php
+         Luego toca "Compartir -> Agregar a pantalla de inicio" para tenerlo
+         como icono de app (ideal para el rol "limpieza" desde celular).
+    2) Desde fuera del hotel (por Internet):
+         Instala Tailscale en el servidor (tailscale-setup-1.106.4.exe en
+         Windows) y la app Tailscale en el iPhone/iPad con la misma cuenta.
+         Luego entra desde Safari a http://<IP-TAILSCALE-DEL-SERVIDOR>:8080/login.php
+
+
+================================================================================
+4. ACCESO REMOTO CON TAILSCALE (CUALQUIER WI-FI O DATOS MOVILES)
+================================================================================
+Tailscale permite que el dueno (rol "admin") y el personal de limpieza (rol
+"limpieza") entren al sistema desde su celular (Android o iPhone) o laptop
+usando cualquier Wi-Fi o datos moviles, sin abrir puertos en el router y sin
+pagar hosting.
+
+IMPORTANTE: La PC principal (recepcion) debe estar encendida y con el sistema
+iniciado (puerto 8080 escuchando).
+
+--- Paso 1: Crear cuenta e instalar en la PC servidor (Recepcion) ---
+  * En Windows:
+      1) Ejecuta "tailscale-setup-1.106.4.exe" (incluido en la USB).
+      2) Al terminar, haz clic en el icono de Tailscale junto al reloj -> Log in.
+      3) Inicia sesion con una cuenta Google o Microsoft dedicada para el hotel
+         (ej. sistemahotel.cliente@gmail.com).
+      4) Copia la IP que Tailscale le asigna a esa PC (empieza por 100.x.x.x).
+         Puedes verla pasando el mouse sobre el icono de Tailscale o ejecutando:
+             tailscale ip -4
+
+  * En Linux (Kali / Ubuntu / Debian):
+      curl -fsSL https://tailscale.com/install.sh | sh
+      sudo tailscale up
+      tailscale ip -4
+
+  * En macOS:
+      Descarga Tailscale desde App Store o https://tailscale.com/download/mac,
+      inicia sesion con la misma cuenta y anota la IP 100.x.x.x.
+
+--- Paso 2: Instalar Tailscale en el celular del dueno y de limpieza ---
+  1) Descarga la app gratuita "Tailscale" desde Play Store (Android) o
+     App Store (iPhone).
+  2) Abre la app e inicia sesion con LA MISMA cuenta del hotel (o invita su
+     correo desde https://login.tailscale.com/admin/machines -> Share).
+  3) Activa el interruptor de Tailscale en el celular (quedara conectado a la
+     red privada del hotel desde cualquier Wi-Fi o datos moviles 4G/5G).
+
+--- Paso 3: Entrar al sistema desde el celular ---
+  1) Abre Chrome (Android) o Safari (iPhone).
+  2) Escribe en la barra de direcciones (reemplazando 100.x.x.x por la IP de
+     la PC servidor):
+         http://100.x.x.x:8080/login.php
+  3) Inicia sesion con "admin" (dueno) o "limpieza" (personal de limpieza).
+  4) Para comodidad, guarda la pagina en la pantalla de inicio del celular:
+       - Android (Chrome): Menu (3 puntos) -> "Agregar a pantalla principal".
+       - iPhone (Safari) : Boton Compartir -> "Agregar a pantalla de inicio".
+
+--- Paso 4: Acceder desde otra PC del dueno en otro lugar (casa u oficina) ---
+  En la otra PC o laptop del dueno NO hace falta copiar el sistema, PHP ni la
+  base de datos; solo necesita Tailscale para conectarse a la PC de recepcion:
+    1) Instala Tailscale en esa PC:
+         - Windows : ejecuta "tailscale-setup-1.106.4.exe" de la USB.
+         - Linux   : curl -fsSL https://tailscale.com/install.sh | sh && sudo tailscale up
+         - macOS   : descarga Tailscale desde App Store o tailscale.com/download/mac.
+    2) Inicia sesion en Tailscale con LA MISMA cuenta del hotel (o acepta la
+       invitacion si se compartio la maquina desde el panel de Tailscale).
+    3) Abre Edge, Chrome o Safari y entra a:
+           http://100.x.x.x:8080/login.php
+       (donde 100.x.x.x es la IP de Tailscale de la PC de recepcion).
+    4) Inicia sesion con el usuario "admin".
+    5) Opcional (Acceso directo tipo aplicacion en Windows):
+       En el Escritorio de la PC del dueno -> Clic derecho -> Nuevo -> Acceso
+       directo -> pega en ubicacion:
+           "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --app=http://100.x.x.x:8080/login.php
+       y ponle de nombre "Sistema Hotel (Remoto)".
+
+--- Solucion si no conecta desde el celular o la otra PC ---
+  - Verifica que el servidor este encendido en la PC de recepcion
+    (INICIAR_SQLITE_APP.bat ejecutandose).
+  - Verifica que ambos dispositivos muestren estado "Connected" en Tailscale.
+  - En Windows, si el Firewall bloquea el puerto 8080, abre PowerShell como
+    Administrador en la PC servidor y ejecuta una sola vez:
+      New-NetFirewallRule -DisplayName "Sistema Hotel 8080" -Direction Inbound -LocalPort 8080 -Protocol TCP -Action Allow
+
+
+================================================================================
+5. CHECKLIST FINAL ANTES DE ENTREGAR AL CLIENTE
+================================================================================
+  [ ] Probar login con "admin", "recepcion" y "limpieza" y cambiar sus claves.
+  [ ] Configurar en "Habitaciones" los numeros, tipos y precios reales del hotel
+      (si el cliente tiene menos o mas habitaciones, ajustar la tabla
+      "habitaciones" e "inventario_habitaciones").
+  [ ] Editar el nombre del establecimiento, direccion y categoria en:
+      - views/reportes/planilla_mensual.php
+      - views/reportes/parte_diario.php
+      - includes/header.php
+      - login.php
+  [ ] Mostrar al cliente como copiar database/sistema_hotel.sqlite para respaldo.
+================================================================================

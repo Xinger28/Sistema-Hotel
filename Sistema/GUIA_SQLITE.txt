@@ -1,0 +1,37 @@
+================================================================================
+  SISTEMA HOTEL - VERSION SQLITE (CERO MYSQL, CERO XAMPP COMPLETO)
+================================================================================
+
+1. QUE CAMBIO EN ESTA VERSION
+--------------------------------------------------------------------------------
+  - Base de datos migrada completamente a SQLite:
+      database/sistema_hotel.sqlite  (12 tablas y todos los datos reales).
+  - Modo WAL activado (Write-Ahead Logging) + busy_timeout=5000 ms para
+    soportar multiples dispositivos leyendo/escribiendo sin bloqueos.
+  - Consultas SQL adaptadas en:
+      config/config.php
+      controllers/auth.php
+      models/RegistroOcupacion.php
+      models/TurnoRecepcionista.php
+      views/huespedes/extender_estadia.php
+  - .htaccess actualizado para bloquear acceso HTTP a database/ y *.sqlite.
+
+2. COMO USARLO SIN APACHE NI MYSQL
+--------------------------------------------------------------------------------
+  - Haz doble clic en: INICIAR_SQLITE_APP.bat
+    Levanta el servidor web integrado de PHP en el puerto 8080 en segundo plano
+    y abre el sistema en ventana limpia (modo --app).
+  - Para detenerlo: DETENER_SQLITE_APP.bat
+
+3. ACCESO DESDE RED LOCAL O INTERNET (SIN HOSTING)
+--------------------------------------------------------------------------------
+  - Red local (Wi-Fi): http://<IP-DE-ESTA-PC>:8080/login.php
+  - Internet con Cloudflare Tunnel:
+      cloudflared tunnel --url http://localhost:8080
+    (Como BASE_PATH= esta vacio en .env, funciona directo en la raiz '/')
+
+4. RESPALDOS (BACKUPS)
+--------------------------------------------------------------------------------
+  - Toda la informacion del hotel vive en un solo archivo:
+      database/sistema_hotel.sqlite
+  - Para respaldar, basta copiar ese archivo (o la carpeta database/).
